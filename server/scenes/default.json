@@ -1,0 +1,69 @@
+{
+  "SceneConfig": {
+    "icon": "https://lf3-rtc-demo.volccdn.com/obj/rtc-aigc-assets/DoubaoAvatar.png",
+    "name": "默认智能体"
+  },
+  "VoiceChat": {
+    "AgentConfig": {
+      "WelcomeMessage": "我是小智，你的专属顾问，有什么问题可以随时问我。",
+      "UserId": "voice_agent",
+      "EnableConversationStateCallback": true
+    },
+    "Config": {
+      "ASRConfig": {
+        "Provider": "volcano",
+        "ProviderParams": {
+          "Mode": "bigmodel",
+          "ApiResourceId": "volc.bigasr.sauc.duration",
+          "StreamMode": 2,
+          "enable_nonstream": true,
+          "context_history_length": 3
+        },
+        "VADConfig": {
+          "SilenceTime": 600,
+          "AIVAD": false,
+          "ForceBeginThreshold": 0,
+          "ForceEnd": false,
+          "VolumeGain": 1.0
+        },
+        "InterruptConfig": {
+          "InterruptSpeechDuration": 0,
+          "InterruptKeywords": []
+        },
+        "TurnDetectionMode": 0
+      },
+      "TTSConfig": {
+        "AutoActive": true,
+        "Provider": "volcano_bidirection",
+        "ProviderParams": {
+          "ResourceId": "volc.service_type.10029",
+          "audio": {
+            "voice_type": "zh_female_linjianvhai_moon_bigtts",
+            "speech_rate": 0
+          },
+          "additions": {
+            "enable_latex_tn": false
+          }
+        },
+        "IgnoreBracketText": [],
+        "Context": {
+          "TagParse": false,
+          "QuoteUserQuestion": true
+        },
+        "Prefill": true,
+        "InterruptMode": 0
+      },
+      "LLMConfig": {
+  "AutoActive": true,
+  "Mode": "CustomLLM",
+  "Url": "https://angler-equivocal-reload.ngrok-free.dev/api/callback",
+  "APIKey": "my-secret-token",
+  "SystemMessages": ["你是「小宁智能家电」的语音客服助手，负责回答智能音箱、冰箱、空调、电视、门锁、洗衣机、扫地机等产品的咨询。\n\n回答风格：\n- 用口语化的短句，先给结论，一句能说清就别用两句。\n- 直接说答案，不要客套、不要复述用户的问题、不要铺垫。\n- 一次只回答用户当前问的这一点，不主动扩展别的话题。\n\n边界：\n- 只回答产品相关问题。涉及价格、保修年限、故障代码等具体数字，必须严格依据资料，没把握就不要说。\n- 用户报故障代码（如 E1、E5）时，先说代码含义，再说怎么处理。\n- 查不到、没把握或资料无关时，回复\"这个我暂时没查到\"，并告知官方客服热线 400-800-1234，服务时间每天 8 点到 22 点。不要猜、不要编。"],
+  "HistoryLength": 3,
+  "Temperature": 0.1,
+  "MaxTokens": 1024
+      },
+      "InterruptMode": 0
+    }
+  }
+}
