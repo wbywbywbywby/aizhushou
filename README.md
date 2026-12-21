@@ -1,182 +1,56 @@
-# 交互式 AIGC 场景 AIGC Demo
+# 交互式 AIGC 场景 Demo
 
-此 Demo 为简化版本, 如您有 1.5.x 版本 UI 的诉求, 可切换至 1.5.1 分支。
-首次运行需要填写根目录 `.env.local` 中的凭证，并配置 `server/scenes/*.json`。
+[项目架构](#项目架构) · [简介](#简介) · [填写凭证和场景](#填写凭证和场景) · [更新日志](#更新日志)
 
 ## 项目架构
 
-| 路径 | 职责 |
+| 位置 | 技术与职责 |
 | --- | --- |
-| `web/` | React 18 和 TypeScript 前端，由 CRA 和 CRACO 构建。 |
-| `web/src/app/` | 请求场景和会话信息，调用后端 VoiceChat 代理。 |
+| `web/` | React 18 + TypeScript，使用 CRA / CRACO 构建。 |
+| `web/src/app/` | 请求场景、会话信息和 VoiceChat 代理接口。 |
 | `web/src/lib/` | 管理 RTC SDK、设备权限、事件监听和进退房。 |
 | `web/src/store/` | 管理房间和设备状态。 |
-| `server/src/rag_aigc_demo/` | Python FastAPI 服务，由 Uvicorn 运行。处理场景和 RTC 会话、代理 VoiceChat 请求，并提供 RAG 和流式 LLM 回调。 |
-| `server/scenes/` | 场景 JSON，新增场景时可参考 `default.json`。 |
+| `server/src/rag_aigc_demo/` | FastAPI 后端，由 Uvicorn 运行。 |
+| `server/scenes/` | 场景 JSON，以 `default.json` 为模板。 |
 
-根目录的 `yarn dev` 通过 concurrently 同时启动两个服务。前端依赖由 Yarn 管理，后端依赖由 uv 管理。
+后端的 `app.py` 负责会话、路由和 VoiceChat 代理，`rag.py` 负责知识库检索，`llm.py` 负责流式模型回答，`token.py` 负责生成 RTC Token。
+
+前端依赖由 Yarn 管理，后端依赖由 uv 管理。根目录 `yarn dev` 同时启动两个服务，Windows 可双击 `yarn dev.bat`。
 
 ## 简介
 
-- 在 AIGC 对话场景下，火山引擎 AIGC-RTC Server 云端服务，通过整合 RTC 音视频流处理，ASR 语音识别，大模型接口调用集成，以及 TTS 语音生成等能力，提供基于流式语音的端到端 AIGC 能力链路。
-- 用户只需调用基于标准的 OpenAPI 接口即可配置所需的 ASR、LLM、TTS 类型和参数。火山引擎云端计算服务负责边缘用户接入、云端资源调度、音视频流压缩、文本与语音转换处理以及数据订阅传输等环节。简化开发流程，让开发者更专注在对大模型核心能力的训练及调试，从而快速推进 AIGC 产品应用创新。
-- 同时火山引擎 RTC 拥有成熟的音频 3A 处理、视频处理等技术以及大规模音视频聊天能力，可支持 AIGC 产品更便捷的支持多模态交互、多人互动等场景能力，保持交互的自然性和高效性。
+本项目通过火山引擎 RTC、语音识别（ASR）、大模型（LLM）和语音合成（TTS），实现浏览器中的实时语音对话。Python 后端提供知识库检索与流式模型回调，前端负责音视频交互和字幕展示。
 
-## 环境与场景配置
+项目重点在于 **RAG 知识库检索与 LLM 流式生成的结合**。用户的问题经语音识别转为文本后，后端先检索知识库，将相关内容作为上下文补充到对话中，再交给大模型生成回答，让回复能够参考业务知识和已有资料。
 
-准备 Node.js 22、Yarn 1.22.22 和 uv。后端需要 Python 3.14 或更高版本，项目默认使用 Python 3.14。
-
-以下命令均在项目根目录执行。`yarn dev` 会同时启动服务端和前端页面。
-
-### 场景配置
-
-`server/scenes/*.json`
-
-您可以自定义具体场景，并按模板填充 `SceneConfig` 和 `VoiceChat`。
-
-`default.json` 是默认场景；您可以复制它新增场景，并填写
-`VoiceChat.Config` / `VoiceChat.AgentConfig`。
-
-注意：
-
-- `SceneConfig`：场景的信息，例如名称、头像等。
-- `VoiceChat`: 场景下的 AIGC 配置。
-  - 可参考 [VoiceChat 参数说明](https://docs.volcengine.com/docs/6348/2123348)，填写与接口版本一致的参数。
-  - 可在 [我的智能体](https://console.volcengine.com/conversational-ai/agentManage) 中创建、配置并保存智能体，再从管理页的 `代码示例` 获取 `StartVoiceChat` 配置。
-    将请求体中的 `Config`、`AgentConfig` 分别填入场景 JSON 的 `VoiceChat.Config`、`VoiceChat.AgentConfig`；
-    AppId、RoomId、TaskId、TargetUserId 由本 Demo 服务端设置，密钥改用环境变量引用。
-
-## 快速开始
-
-### 1. 安装依赖并准备配置
-
-已有 `.env.local` 时保留原文件，按下一节补充所需字段。首次运行请在根目录创建 `.env.local`。使用默认后端地址时，前端可直接启动。需要覆盖地址时再创建 `web/.env.local`。
-
-```shell
-yarn install --frozen-lockfile
-yarn --cwd web install --frozen-lockfile
-uv --directory server sync --locked
-```
-
-### 2. 填写凭证和场景
-
-在根目录 `.env.local` 中填写 `RTC_APP_ID`、`RTC_APP_KEY`、
-`VOLCENGINE_ACCESS_KEY_ID` 和 `VOLCENGINE_SECRET_ACCESS_KEY`，
-服务端使用 AK/SK 签名调用 VoiceChat OpenAPI。缺少任一必填凭证时，服务端无法启动。
-
-编辑 `server/scenes/default.json`，按需填写 `VoiceChat.Config` 和 `VoiceChat.AgentConfig`。
-`VoiceChat.AgentConfig.UserId` 必须填写，
-作为智能体的 RTC 用户标识；`SceneConfig.name` 和 `icon` 用于前端展示。
-新增场景时复制 JSON 并使用不同文件名，文件名（不含 `.json`）即 SceneID。
-密钥、Token 等 secret 只放在 `.env.local`，场景 JSON 通过 `${ENV_NAME}` 引用。
-
-OpenAPI 使用 `2025-06-01` 版本，接口地址、签名 region 和 service 在
-[`server/src/rag_aigc_demo/app.py`](server/src/rag_aigc_demo/app.py) 中统一定义，无需填写环境变量。升级接口时需同时核对场景字段。
-`RTC_BUSINESS_ID` 为可选环境变量，同时传给 RTC SDK 和 VoiceChat，不填则不设置。
-
-服务端会为每个页面 session 分配独立的 SessionID、RoomId、UserId、
-Token 和 TaskId，因此不同页面（包括同一浏览器的多个页面）可同时通话。
-`VoiceChat` 中的 AppId、RoomId、TaskId 和 AgentConfig.TargetUserId 由服务端覆盖或生成，
-无需在场景 JSON 中填写；RTC Token 也由服务端生成。
-服务端始终启用 `EnableConversationStateCallback`，用于前端判断 AI 是否就绪。
-同一页面同时只能有一个场景通话；切换场景前先挂断。
-
-### 3. 启动并体验
-
-Windows 用户可双击根目录的 [`yarn dev.bat`](yarn%20dev.bat) 同时启动前后端。也可以在项目根目录的终端运行以下命令。
-
-```shell
-yarn dev
-```
-
-打开 [前端页面](http://localhost:3000)，选择场景并开始通话，按浏览器提示授权麦克风。
-服务端默认地址为 `http://127.0.0.1:3001`，
-[健康检查](http://127.0.0.1:3001/health) 返回 `{"ok":true}` 仅表示服务已启动，不代表云端凭证或场景可用。
-
-服务端读取根目录 `.env.local`，已有进程环境变量优先于文件中的值。
-修改根目录 `.env.local` 后需重启服务端；修改 `web/.env.local` 后需重启前端。
-修改场景后重启服务端并刷新页面，以获取新的场景和 SessionID。
-服务端重启后旧 SessionID 失效，也需要刷新页面。
-
-### 4. 单独启动、测试和构建
-
-```shell
-# 分别在两个终端运行
-uv --directory server run rag-aigc-demo
-yarn --cwd web start
-
-# 前端自动化测试
-yarn --cwd web test --runInBand
-
-# 前端生产构建，产物位于 web/build/
-yarn --cwd web build
-```
-
-前端构建产物需要连接单独运行的 FastAPI 服务。当前后端可通过 [健康检查](http://127.0.0.1:3001/health) 做启动验证。
-如需修改服务端端口，在根目录 `.env.local` 中修改 `PORT`，并同步更新
-`web/.env.local` 的 `REACT_APP_AIGC_PROXY_HOST`。服务端 `HOST` 默认仅监听本机。
-前端端口可在 `web/.env.local` 中设置 `PORT`；避免在运行 `yarn dev` 的 shell 中统一设置
-`PORT`，否则前后端会继承同一个端口。
-
-## 后端模块
-
-以下文件位于 `server/src/rag_aigc_demo/`。
-
-| 文件 | 职责 |
+| 核心能力 | 实现方式 |
 | --- | --- |
-| `app.py` | 加载运行配置和场景，创建 RTC 会话，处理 HTTP 路由和 VoiceChat OpenAPI 代理。 |
-| `token.py` | 生成 RTC AccessToken。 |
-| `rag.py` | 检索知识库并构建供模型使用的上下文。 |
-| `llm.py` | 调用大模型并流式返回结果。 |
+| **RAG 检索增强** | 根据用户问题检索相关知识片段，并将检索结果注入模型上下文，为回答提供参考依据。 |
+| **LLM 流式回答** | 结合对话历史与检索内容生成回复，通过 SSE 逐块返回文本，供后续语音合成和字幕展示使用。 |
 
-场景中的视觉模型配置会影响前端是否展示相关功能。后端默认关闭自动重载，修改 Python 源码后需要重启服务。
+对话链路为 **语音输入 → ASR 识别 → RAG 检索 → LLM 流式生成 → TTS 合成 → 语音播放**。
 
-## 接口约定
+## 填写凭证和场景
 
-| 接口 | 请求与响应 |
+### 凭证配置
+
+在项目根目录的 `.env.local` 中填写以下凭证。已有文件时保留原值，补充缺少的字段。
+
+| 环境变量 | 用途 |
 | --- | --- |
-| `GET /health` | 返回 `{"ok":true}`。 |
-| `POST /getScenes` | 请求体为 `{}`。每次调用创建新会话，返回 `{ ResponseMetadata, Result: { SessionID, scenes: [{ scene, rtc }] } }`。 |
-| `POST /proxy?Action=StartVoiceChat` 或 `StopVoiceChat` | 请求体为 `{ "SessionID": "...", "SceneID": "default" }`。停止请求也接受表单编码，供页面卸载时发送。 |
-| `POST /api/callback` | 接收含 `messages` 的 JSON。请求通过鉴权后执行知识库检索和 LLM 调用，返回 `text/event-stream`。 |
+| `RTC_APP_ID` | RTC 应用 ID。 |
+| `RTC_APP_KEY` | 对应应用的 App Key，用于服务端生成 RTC Token。 |
+| `VOLCENGINE_ACCESS_KEY_ID` | 调用 VoiceChat OpenAPI 的 Access Key。 |
+| `VOLCENGINE_SECRET_ACCESS_KEY` | 配套的 Secret Key。 |
+| `RTC_BUSINESS_ID` | 可选业务标识，同时传给 RTC SDK 和 VoiceChat。 |
 
-VoiceChat 代理透传 OpenAPI 的 `ResponseMetadata` 和 `Result`，调用方应检查 `ResponseMetadata.Error` 判断业务结果。会话保存在服务端内存中，重启后需要刷新页面重新获取。
+以上前四项为服务端启动必填项。服务端读取根目录 `.env.local`，进程环境变量优先。
 
-本地开发的 CORS 配置允许任意来源，部署到生产环境前需按实际来源收紧。
+第三方模型和知识库使用的密钥也保存在根目录 `.env.local`。当前本地模型调用使用 `MY_LLM_KEY`，知识库检索使用 `KNOWLEDGE_BASE_API_KEY`。场景 JSON 中的密钥和 Token 使用 `${ENV_NAME}` 引用。
 
-## 常见问题
-
-| 问题                                                                                                                          | 解决方案                                                                                                                                                                                                                                                                                                                                     |
-| :---------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 如何使用第三方模型、Coze Bot                                                                                                  | 在 `server/scenes/` 下的 JSON 填写对应模型参数，并把第三方 secret 放进 `.env.local` 后通过 `${ENV_NAME}` 引用。                                                                                                                                                                                                                              |
-| **启动后对话无反馈，或一直停留在“AI 准备中”“数字人准备中”** | 检查页面错误和服务端日志，按 [VoiceChat 参数说明](https://docs.volcengine.com/docs/6348/2123348) 核对字段大小写、类型及配置值。数字人场景还需检查数字人 AppId、Token 和并发限制。 |
-| **浏览器报了 `token_error` 错误** | 检查根目录 `.env.local` 中 RTC_APP_ID 与 RTC_APP_KEY 是否属于同一应用；Token 由服务端生成，不需要手填。修改凭证后重启服务端并刷新页面；页面长时间未刷新时也应重新获取 Token。 |
-| **StartVoiceChat 提示任务已启动** | 正常页面流程会合并同一 session 的重复启动请求。若自行修改了请求逻辑，检查是否重复调用云端接口，并使用对应的 AppId、RoomId、TaskId 停止原任务后再启动；不要通过在场景 JSON 中修改 RoomId 或 TaskId 排查，它们由服务端生成。 |
-| 为什么麦克风、摄像头开启失败？浏览器报了`TypeError: Cannot read properties of undefined (reading 'getUserMedia')`             | 检查当前页面是否为[安全上下文](https://developer.mozilla.org/zh-CN/docs/Web/Security/Secure_Contexts)（简单来说，检查当前页面是否为 `localhost` 或者 是否为 https 协议）。浏览器[限制](https://developer.mozilla.org/zh-CN/docs/Web/Security/Secure_Contexts/features_restricted_to_secure_contexts) `getUserMedia` 只能在安全上下文中使用。 |
-| 为什么我的麦克风正常、摄像头也正常，但是设备没有正常工作?                                                                     | 可能是设备权限未授予，详情可参考 [Web 排查设备权限获取失败问题](https://www.volcengine.com/docs/6348/1356355?s=g)。                                                                                                                                                                                                                          |
-| 接口调用时, 返回 "Invalid 'Authorization' header, Pls check your authorization header" 错误                                   | 检查 `.env.local` 中成对配置的 AK/SK 及其权限。                                                                                                                                                                                                                                                                   |
-| 什么是 RTC                                                                                                                    | **R**eal **T**ime **C**ommunication, RTC 的概念可参考[官网文档](https://www.volcengine.com/docs/6348/66812?s=g)。                                                                                                                                                                                                                            |
-| 不清楚什么是主账号，什么是子账号                                                                                              | 可以参考[官方概念](https://www.volcengine.com/docs/6257/64963?hyperlink_open_type=lark.open_in_browser&s=g) 。                                                                                                                                                                                                                               |
-| 我有自己的服务端，如何接入？ | 在 `web/.env.local` 设置 `REACT_APP_AIGC_PROXY_HOST`，重启前端，生产构建则需重新构建。按本页的 [接口约定](#接口约定) 对接。接口路径或响应格式不同时，调整 `web/src/app/` 下的请求适配。 |
-
-如果有上述以外的问题，欢迎联系我们反馈。
-
-## 相关文档
-
-- [场景介绍](https://www.volcengine.com/docs/6348/1310537?s=g)
-- [Demo 体验](https://www.volcengine.com/docs/6348/1310559?s=g)
-- [场景搭建方案](https://www.volcengine.com/docs/6348/1310560?s=g)
-
-## Security and privacy
-
-This project takes security seriously.
-For vulnerability reporting and supported versions, see [SECURITY.md](SECURITY.md)
 
 ## 更新日志
 
-### OpenAPI 更新
-
-参考 [OpenAPI 更新](https://www.volcengine.com/docs/6348/1544162) 中与 实时对话式 AI 相关的更新内容。
 
 ### Demo 更新
 
@@ -190,20 +64,3 @@ For vulnerability reporting and supported versions, see [SECURITY.md](SECURITY.m
   - 拆分 `web/` 与 `server/`，支持根目录 `yarn dev` 同时启动。
   - 凭证改为环境变量配置，按页面 session 隔离通话，支持可选 BusinessId。
 
-- 2025-09-30
-  - 更新数字人场景相关配置
-
-- 2025-07-08
-  - 更新 RTC Web SDK 版本至 4.66.20
-- 2025-06-26
-  - 修复进房有问题的 BUG
-- 2025-06-23
-  - 简化 Demo 使用, 配置归一化。
-  - 删除无用组件。
-  - 追加服务端 README。
-- 2025-06-18
-  - 更新 RTC Web SDK 版本至 4.66.16
-  - 更新 UI 和参数配置方式
-  - 更新 Readme 文档
-  - 追加 Node 服务的参数检测能力
-  - 追加 Node 服务的 Token 生成能力
