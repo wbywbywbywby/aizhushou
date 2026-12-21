@@ -7,13 +7,13 @@
 | 位置 | 技术与职责 |
 | --- | --- |
 | `web/` | React 18 + TypeScript，使用 CRA / CRACO 构建。 |
-| `web/src/app/` | 请求场景、会话信息和 VoiceChat 代理接口。 |
 | `web/src/lib/` | 管理 RTC SDK、设备权限、事件监听和进退房。 |
-| `web/src/store/` | 管理房间和设备状态。 |
 | `server/src/rag_aigc_demo/` | FastAPI 后端，由 Uvicorn 运行。 |
+| `server/src/rag_aigc_demo/llm.py` | 调用大模型，结合对话上下文生成回答，并通过 SSE 流式返回。 |
+| `server/src/rag_aigc_demo/rag.py` | 检索知识库，将相关知识片段注入模型上下文，增强回答的业务针对性。 |
 | `server/scenes/` | 场景 JSON，以 `default.json` 为模板。 |
 
-后端的 `app.py` 负责会话、路由和 VoiceChat 代理，`rag.py` 负责知识库检索，`llm.py` 负责流式模型回答，`token.py` 负责生成 RTC Token。
+后端的 `app.py` 负责会话、路由和 VoiceChat 代理，`token.py` 负责生成 RTC Token。
 
 前端依赖由 Yarn 管理，后端依赖由 uv 管理。根目录 `yarn dev` 同时启动两个服务，Windows 可双击 `yarn dev.bat`。
 
