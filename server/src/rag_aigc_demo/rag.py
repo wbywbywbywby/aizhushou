@@ -28,7 +28,7 @@ BASE_URL_ENV = "KNOWLEDGE_BASE_BASE_URL"     # 便于本地/代理调试，默�
 
 LIMIT = 3                                   # 召回切片数量
 DENSE_WEIGHT = 0.5                           # 稠密/稀疏检索权重
-TIMEOUT = 10                                 # 对应案例的 connection/socket timeout
+TIMEOUT = 2                                 # 对应案例的 connection/socket timeout
 MAX_CONTEXT_CHARS = 1500                     # 注入上下文的最大长度，避免 prompt 过长
 
 CONTEXT_TEMPLATE = (
